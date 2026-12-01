@@ -1,0 +1,30 @@
+.pio
+node_modules/
+dist/
+*.zip
+*.pyc
+__pycache__/
+hs_err_pid*.log
+replay_pid*.log
+CMakeListsPrivate.txt
+CMakeLists*.txt
+cmake-build-*/
+.idea
+.vscode
+*.pyc
+__pycache__/
+hs_err_pid*.log
+replay_pid*.log
+
+# Libraries
+*.a
+*.lib
+*.so
+*.dll
+
+# Executables
+*.exe
+*.out
+*.app
+*.bin
+*.elf
