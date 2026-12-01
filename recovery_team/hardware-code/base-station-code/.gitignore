@@ -1,0 +1,9 @@
+node_modules/
+dist/
+venv/
+.env
+.env.local
+*.pyc
+__pycache__/
+telemetry_logs/*.csv
+maps/*.mbtiles
