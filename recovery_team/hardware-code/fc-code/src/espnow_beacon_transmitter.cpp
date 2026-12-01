@@ -15,7 +15,6 @@ ESPNowBeaconTransmitter::~ESPNowBeaconTransmitter() {
 }
 
 bool ESPNowBeaconTransmitter::begin() {
-    // Prevent double initialization if another module already called esp_now_init
     static bool espnow_initialized = false;
     wifi_mode_t currentMode;
     esp_wifi_get_mode(&currentMode);
@@ -73,7 +72,6 @@ bool ESPNowBeaconTransmitter::getNextCommand(CommandPacket* packet) {
 }
 
 bool ESPNowBeaconTransmitter::sendBeacon(const void* telemetry_data, size_t telemetry_size) {
-    // Only send beacon if armed OR if in test mode (similar to MQTT logic)
     if ((!armed && !TEST) || !telemetry_data || telemetry_size == 0) return false;
 
     uint8_t frame[MAX_BEACON_SIZE];
@@ -96,7 +94,6 @@ void ESPNowBeaconTransmitter::buildBeaconFrame(uint8_t* frame, size_t* frame_siz
         return;
     }
 
-    // Base beacon frame (same structure as working example)
     const uint8_t beacon_template[] = {
         0x80, 0x00, 0x00, 0x00,                            // Frame Control, Duration
         0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,                // Destination (broadcast)
@@ -114,11 +111,9 @@ void ESPNowBeaconTransmitter::buildBeaconFrame(uint8_t* frame, size_t* frame_siz
     size_t header_len = sizeof(beacon_template);
     memcpy(frame, beacon_template, header_len);
 
-    // Fill MAC addresses
     memcpy(frame + 10, rocketMAC, 6);  // Source
     memcpy(frame + 16, rocketMAC, 6);  // BSSID
 
-    // Insert vendor-specific tag + telemetry payload
     frame[header_len] = 0xDD;                      // Vendor-specific tag
     frame[header_len + 1] = telemetry_size;        // Length
     memcpy(&frame[header_len + 2], telemetry_data, telemetry_size);

@@ -5,8 +5,6 @@
 #include <SD.h>
 #include "defs.h"
 #include "data_types.h"
-// extern QueueHandle_t pckt_buff;
-// extern TickType_t t;
 
 extern telemetry_type_t t;
 extern char pckt_buff[256];
@@ -30,4 +28,4 @@ private:
     void writeHeaderIfNew();
 };
 
-#endif 
+#endif

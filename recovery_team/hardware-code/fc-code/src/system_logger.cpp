@@ -12,12 +12,9 @@
  */
 void SystemLogger::logToFile (fs::FS &fs, uint8_t mode, const char* client, uint8_t log_level, const char* file,  const char* msg) {
     char log_buffer[256];
-    // get the timestamp
     unsigned long raw_timestamp = millis();
 
 
-    // construct the log message
-    // timestamp clientID log_level msg
     sprintf(log_buffer,
             "%d:%s:%s:%s\n",
             raw_timestamp,
@@ -26,25 +23,19 @@ void SystemLogger::logToFile (fs::FS &fs, uint8_t mode, const char* client, uint
             msg
     );
 
-    // open the file in the specified mode
     if(mode == 0) {
-        // clear the file contents
-        // this is used just before flight to make sure we do not have previous data
-        // on the log file
         File f = fs.open(file, FILE_WRITE);
         if(!f) {
             Serial.println("Failed to open file ");
             return;
         }
 
-        // log to file
         if(f.print(log_buffer)) {
             Serial.println("Log OK");
         } else {
             Serial.println("- write failed");
         }
 
-        // close file
         f.close();
 
     } else if(mode == 1) {
@@ -54,14 +45,12 @@ void SystemLogger::logToFile (fs::FS &fs, uint8_t mode, const char* client, uint
             return;
         }
 
-        // log to file
         if(f.print(log_buffer)) {
             Serial.println("Log OK");
         } else {
             Serial.println("- write failed");
         }
 
-        // close file
         f.close();
 
     }
@@ -127,6 +116,3 @@ const char* SystemLogger::getLogLevelString(uint8_t log_level) {
     }
 
 }
-
-
-

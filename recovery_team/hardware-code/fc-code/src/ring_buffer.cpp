@@ -52,5 +52,3 @@ void ring_buffer_flush(ring_buffer* r) {
     r->write_index = 0;
     memset(r, 0, sizeof(r->buffer));
 }
-
-

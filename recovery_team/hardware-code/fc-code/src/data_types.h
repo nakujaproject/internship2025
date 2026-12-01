@@ -87,8 +87,6 @@ typedef struct Telemetry_Data {
     float logic_rail_3v3_voltage; /*!< 3.3V rail voltage used for power health */
     uint8_t power_rail_low;     /*!< 1 if the 3.3V rail is below safe threshold */
     int32_t wifi_rssi;          /*!< WiFi RSSI or beacon RSSI */
-    //double kalman_altitude;
-    //double kalman_vertical_velocity;
             
     
 } telemetry_type_t;

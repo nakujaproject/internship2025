@@ -19,7 +19,6 @@
 #include <WiFi.h>
 #include <esp_now.h>
 
-// External references from main.cpp
 extern SystemLogger SYSTEM_LOGGER;
 extern const char* system_log_file;
 extern ESPNowBeaconTransmitter transmitter;
@@ -28,22 +27,17 @@ extern ESPNowBeaconTransmitter transmitter;
 
 
 void reconfigureForMQTTMode() {
-    // 1. Disconnect WiFi if connected (optional, but safe)
     if (WiFi.isConnected()) {
         WiFi.disconnect(true);
         delay(100);
     }
-    // 2. Set WiFi to STA mode for MQTT
     WiFi.mode(WIFI_STA);
     delay(100);
-    // 3. Deinit ESP-NOW if active
     esp_now_deinit();
     delay(50);
     Serial.println("[RECONFIG] WiFi set to STA, ESP-NOW deinitialized for MQTT mode");
-    // 4. Reconnect to WiFi
     wifi_config.WifiConnect(false, ROCKET_MAC);
     delay(100);
-    // 5. Re-initialize MQTT
     MQTTInit(wifi_config.getBaseStationIP(), wifi_config.getMQTTPort());
     MQTT_Reconnect();
 }
@@ -51,19 +45,15 @@ void reconfigureForMQTTMode() {
 
 
 void reconfigureForBeaconMode() {
-    // 1. Disconnect WiFi if connected
     if (WiFi.isConnected()) {
         WiFi.disconnect(true);
         delay(100);
     }
-    // 2. Set WiFi to AP+STA mode (required for esp_wifi_80211_tx)
     WiFi.mode(WIFI_AP_STA);
     delay(100);
-    // 3. Set AP MAC address and channel (must match beacon requirements)
     esp_wifi_set_mac(WIFI_IF_AP, ROCKET_MAC);
     esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE);
     delay(100);
-    // 4. Deinit and re-init ESP-NOW (clean state)
     esp_now_deinit();
     delay(50);
     static bool espnow_initialized = false;
@@ -77,17 +67,14 @@ void reconfigureForBeaconMode() {
     } else {
         Serial.println("[RECONFIG] ESP-NOW already initialized - skip re-init");
     }
-    // 5. Re-initialize beacon transmitter (sets up peer, callback, etc.)
     transmitter.begin();
 }
 
 
 
-// Global communication manager instance
 CommunicationManager comm_manager;
 
 void CommunicationManager::init() {
-    // Initialize communication status
     comm_status.last_mqtt_success = 0;
     comm_status.last_beacon_success = 0;
     comm_status.last_xbee_success = 0;
@@ -100,7 +87,6 @@ void CommunicationManager::init() {
     comm_status.current_mode = "STARTING";
     comm_status.last_command_source = "SYSTEM";
     
-    // Set default communication modes based on compile-time flags
     #if XBEE
     use_mqtt_mode = false;
     use_beacon_mode = false;
@@ -155,18 +141,15 @@ void CommunicationManager::handleModeCommand(String command, String source) {
     } else if (command == "CMD_GET_MODE") {
         reportCurrentMode();
     } else if (command == "CMD_ARM") {
-        // Handle arming
         is_system_armed = true;
         Serial.printf("[COMM MANAGER] ARMED by %s\n", source.c_str());
         SYSTEM_LOGGER.logToFile(SPIFFS, LOG_MODE::APPEND, "FC1", LOG_LEVEL::INFO, system_log_file, "System armed\r\n");
     } else if (command == "CMD_DISARM") {
-        // Handle disarming
         is_system_armed = false;
         communication_mode_locked = false; // Unlock modes when disarmed
         Serial.printf("[COMM MANAGER] DISARMED by %s\n", source.c_str());
         SYSTEM_LOGGER.logToFile(SPIFFS, LOG_MODE::APPEND, "FC1", LOG_LEVEL::INFO, system_log_file, "System disarmed\r\n");
     } else if (command == "CMD_RESET") {
-        // Reset communication system
         init();
         Serial.printf("[COMM MANAGER] RESET by %s\n", source.c_str());
         SYSTEM_LOGGER.logToFile(SPIFFS, LOG_MODE::APPEND, "FC1", LOG_LEVEL::INFO, system_log_file, "Communication system reset\r\n");
@@ -183,7 +166,6 @@ void CommunicationManager::setMQTTMode(String source) {
     comm_status.current_mode = "MQTT_ONLY";
     Serial.printf("[COMM MANAGER] Switched to MQTT-only mode by %s\n", source.c_str());
     SYSTEM_LOGGER.logToFile(SPIFFS, LOG_MODE::APPEND, "FC1", LOG_LEVEL::INFO, system_log_file, "Switched to MQTT-only mode\r\n");
-    // Only reconfigure if we weren't already in MQTT-only mode
     if (!was_mqtt) {
         reconfigureForMQTTMode();
     }
@@ -197,7 +179,6 @@ void CommunicationManager::setBeaconMode(String source) {
     comm_status.current_mode = "BEACON_ONLY";
     Serial.printf("[COMM MANAGER] Switched to Beacon-only mode by %s\n", source.c_str());
     SYSTEM_LOGGER.logToFile(SPIFFS, LOG_MODE::APPEND, "FC1", LOG_LEVEL::INFO, system_log_file, "Switched to Beacon-only mode\r\n");
-    // Only reconfigure if we weren't already in beacon-only mode
     if (!was_beacon) {
         reconfigureForBeaconMode();
     }
@@ -210,7 +191,6 @@ void CommunicationManager::setXBeeMode(String source) {
     comm_status.current_mode = "XBEE_ONLY";
     Serial.printf("[COMM MANAGER] Switched to XBee-only mode by %s\n", source.c_str());
     SYSTEM_LOGGER.logToFile(SPIFFS, LOG_MODE::APPEND, "FC1", LOG_LEVEL::INFO, system_log_file, "Switched to XBee-only mode\r\n");
-    // XBee doesn't need WiFi reconfiguration - UART is always available
 }
 
 void CommunicationManager::setDualMode(String source) {
@@ -286,7 +266,6 @@ void CommunicationManager::updateTransmissionStatus(bool mqtt_success, bool beac
         comm_status.xbee_failure_count++;
     }
     
-    // Update connection stability
     bool mqtt_stable = !use_mqtt_mode || 
                        (comm_status.mqtt_failure_count < MQTT_RETRY_ATTEMPTS);
     bool beacon_stable = !use_beacon_mode || 
@@ -306,7 +285,6 @@ void CommunicationManager::checkAutoFallback() {
     
     uint32_t now = millis();
     
-    // Check if MQTT has been failing for too long
     if (use_mqtt_mode && !use_beacon_mode) {
         bool mqtt_failed = (comm_status.mqtt_failure_count >= MQTT_RETRY_ATTEMPTS) ||
                           (comm_status.last_mqtt_success > 0 && 
@@ -319,17 +297,13 @@ void CommunicationManager::checkAutoFallback() {
         }
     }
     
-    // Check if we should fall back to MQTT when it's recovered
     else if (!use_mqtt_mode && use_beacon_mode) {
-        // Only try to switch back if we've been in beacon mode for a while
         if (comm_status.current_mode == "BEACON_ONLY" &&
             comm_status.last_mqtt_success > 0 &&
             (now - comm_status.last_mqtt_success) > AUTO_FALLBACK_HYSTERESIS) {
             
-            // Try to reconnect WiFi if it's disconnected
             if (WiFi.status() != WL_CONNECTED) {
                 Serial.println("[COMM MANAGER] Attempting WiFi reconnection for fallback");
-                // WiFi reconnection logic would go here
             } else {
                 Serial.println("[COMM MANAGER] WiFi recovered - auto-switching back to MQTT mode");
                 setMQTTMode("AUTO_RECOVERY");
@@ -353,7 +327,6 @@ void CommunicationManager::lockCommunicationMode(bool lock) {
 void CommunicationManager::periodicStatusReport() {
     uint32_t now = millis();
     
-    // Report status every 30 seconds
     if (now - last_status_report > 30000) {
         reportCurrentMode();
         last_status_report = now;
@@ -363,13 +336,11 @@ void CommunicationManager::periodicStatusReport() {
 void CommunicationManager::update() {
     uint32_t now = millis();
     
-    // Check auto-fallback every 5 seconds
     if (now - last_mode_check > 5000) {
         checkAutoFallback();
         last_mode_check = now;
     }
     
-    // Periodic status reporting
     periodicStatusReport();
 }
 
@@ -405,14 +376,12 @@ bool CommunicationManager::isModeLocked() {
     return communication_mode_locked;
 }
 
-// Global command processing functions
 void processCommand(String command, String source) {
     command.trim();
     comm_manager.handleModeCommand(command, source);
 }
 
 void handleIncomingCommands() {
-    // Check for serial commands
     if (Serial.available()) {
         String command = Serial.readStringUntil('\n');
         command.trim();
