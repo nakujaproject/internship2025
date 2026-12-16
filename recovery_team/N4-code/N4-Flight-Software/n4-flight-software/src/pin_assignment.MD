@@ -1,2 +1,0 @@
-## Flight computer pin assignment  
-
